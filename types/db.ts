@@ -34,9 +34,24 @@ export type Producto = {
   codigo: string | null; // código de barras / interno del inventario
   existencia: number;
   unidad: string | null; // PZA, PAQ, METRO…
+  variante_de: string | null; // si es otro color de un producto: id del principal
+  color: string | null; // nombre del color ("Azul", "Rosada"…), si el producto tiene colores
   created_at: string;
   updated_at: string;
 };
+
+// Un color dentro de la tarjeta de la tienda.
+export type VarianteColor = {
+  id: string;
+  color: string;
+  nombre: string; // nombre para el carrito: "<producto> — <color>"
+  precio: number;
+  precio_anterior: number | null;
+  imagen_url: string | null;
+};
+
+// Producto tal como lo muestra la tienda: si tiene colores, trae la lista.
+export type ProductoTienda = Producto & { variantes: VarianteColor[] };
 
 // Fotos de un producto (galería con orden; la primera es la portada).
 export type ProductoImagen = {

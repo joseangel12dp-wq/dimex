@@ -69,6 +69,48 @@ export async function getProductosAdminPagina({
   return { productos: (data ?? []).map((p) => normProducto(p as Producto)), total: count ?? 0 };
 }
 
+/** Productos que pueden ser "principal" de un grupo de colores (para el selector del panel). */
+export async function getOpcionesPrincipalColor(
+  excluirId?: string
+): Promise<{ id: string; nombre: string; codigo: string | null }[]> {
+  const supabase = await createClient();
+  const out: { id: string; nombre: string; codigo: string | null }[] = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabase
+      .from("productos")
+      .select("id, nombre, codigo")
+      .is("variante_de", null)
+      .order("nombre")
+      .order("id")
+      .range(desde, desde + 999);
+    if (error) {
+      console.error("getOpcionesPrincipalColor:", error.message);
+      return out;
+    }
+    out.push(...(data ?? []).filter((p) => p.id !== excluirId));
+    if ((data ?? []).length < 1000) return out;
+  }
+}
+
+/** Todos los colores del grupo al que pertenece un producto (principal primero). */
+export async function getGrupoColor(
+  producto: Producto
+): Promise<{ id: string; nombre: string; color: string | null; activo: boolean }[]> {
+  const raiz = producto.variante_de ?? producto.id;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("productos")
+    .select("id, nombre, color, activo")
+    .or(`id.eq.${raiz},variante_de.eq.${raiz}`)
+    .order("nombre");
+  if (error) {
+    console.error("getGrupoColor:", error.message);
+    return [];
+  }
+  const filas = data ?? [];
+  return [...filas.filter((f) => f.id === raiz), ...filas.filter((f) => f.id !== raiz)];
+}
+
 export async function getProductoAdmin(id: string): Promise<Producto | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("productos").select("*").eq("id", id).maybeSingle();

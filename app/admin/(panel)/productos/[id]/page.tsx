@@ -4,6 +4,8 @@ import {
   getProductoAdmin,
   getCategoriasAdmin,
   getImagenesProducto,
+  getOpcionesPrincipalColor,
+  getGrupoColor,
 } from "@/lib/admin-queries";
 import ProductoForm from "@/components/admin/ProductoForm";
 import { actualizarProducto } from "../actions";
@@ -14,12 +16,14 @@ export default async function EditarProductoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [producto, categorias, imagenes] = await Promise.all([
+  const [producto, categorias, imagenes, opcionesColor] = await Promise.all([
     getProductoAdmin(id),
     getCategoriasAdmin(),
     getImagenesProducto(id),
+    getOpcionesPrincipalColor(id),
   ]);
   if (!producto) notFound();
+  const grupoColor = await getGrupoColor(producto);
 
   return (
     <div>
@@ -32,6 +36,8 @@ export default async function EditarProductoPage({
         producto={producto}
         action={actualizarProducto}
         imagenes={imagenes}
+        opcionesColor={opcionesColor}
+        grupoColor={grupoColor}
       />
     </div>
   );

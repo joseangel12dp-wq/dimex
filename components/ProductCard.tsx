@@ -1,27 +1,53 @@
-import type { Producto } from "@/types/db";
+"use client";
+
+import { useState } from "react";
+import type { Producto, VarianteColor } from "@/types/db";
 import { money, descuentoLabel } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import { tonoColor } from "@/lib/colores";
 import MediaImagen from "@/components/MediaImagen";
 import AgregarButton from "@/components/AgregarButton";
 import { WhatsAppIcon } from "@/components/icons";
 
-/** Tarjeta de producto (usada en inicio, catálogo y categoría). */
+/**
+ * Tarjeta de producto (usada en inicio, catálogo, categoría y promociones).
+ * Si el producto viene en varios colores, muestra un botón por color: al
+ * elegir uno cambian la foto, el precio y lo que se agrega al carrito.
+ */
 export default function ProductCard({
   p,
   mostrarPrecios = true,
 }: {
-  p: Producto;
+  p: Producto & { variantes?: VarianteColor[] };
   mostrarPrecios?: boolean;
 }) {
-  const rebaja = descuentoLabel(p.precio, p.precio_anterior);
+  const variantes = p.variantes ?? [];
+  const [selId, setSelId] = useState(
+    variantes.some((v) => v.id === p.id) ? p.id : variantes[0]?.id
+  );
+  const sel = variantes.find((v) => v.id === selId);
+
+  // Lo que se muestra: el color elegido o, si no hay colores, el producto.
+  const actual = sel ?? {
+    id: p.id,
+    nombre: p.nombre,
+    precio: p.precio,
+    precio_anterior: p.precio_anterior,
+    imagen_url: p.imagen_url,
+  };
+  // Si un color no tiene foto, usamos la del producto para no dejar el hueco.
+  const imagen = actual.imagen_url ?? p.imagen_url;
+
+  const rebaja = descuentoLabel(actual.precio, actual.precio_anterior);
   const tieneRebaja = rebaja !== null && mostrarPrecios;
 
   return (
     <div className="bg-white border border-line rounded-[15px] overflow-hidden flex flex-col transition-[transform,box-shadow] duration-[350ms] hover:-translate-y-[5px] hover:shadow-[0_18px_40px_-22px_rgba(20,30,45,.32)]">
       <div className="relative aspect-square bg-surface overflow-hidden">
         <MediaImagen
-          src={p.imagen_url}
-          alt={p.nombre}
+          key={imagen ?? "sin-foto"}
+          src={imagen}
+          alt={actual.nombre}
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
         />
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
@@ -44,15 +70,15 @@ export default function ProductCard({
             {tieneRebaja ? (
               <>
                 <span className="tnum text-[19px] font-extrabold text-accent tracking-[-.02em]">
-                  {money(p.precio)}
+                  {money(actual.precio)}
                 </span>
                 <span className="tnum text-[13.5px] text-[#a2aab2] line-through">
-                  {money(p.precio_anterior!)}
+                  {money(actual.precio_anterior!)}
                 </span>
               </>
             ) : (
               <span className="tnum text-[19px] font-extrabold text-brand-ink tracking-[-.02em]">
-                {money(p.precio)}
+                {money(actual.precio)}
               </span>
             )}
           </div>
@@ -65,14 +91,60 @@ export default function ProductCard({
           <p className="m-0 text-[15px] text-muted leading-[1.45] flex-1">{p.descripcion}</p>
         )}
 
+        {variantes.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] text-muted">
+              Color: <strong className="font-semibold text-ink">{sel?.color}</strong>
+            </span>
+            <div role="radiogroup" aria-label="Color" className="flex flex-wrap gap-1.5">
+              {variantes.map((v) => {
+                const tono = tonoColor(v.color);
+                const activo = v.id === selId;
+                const anillo = activo
+                  ? "ring-2 ring-brand ring-offset-2"
+                  : "ring-1 ring-[#d5dae0] hover:ring-[#9aa3ad]";
+                return tono ? (
+                  <button
+                    key={v.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={activo}
+                    aria-label={v.color}
+                    title={v.color}
+                    onClick={() => setSelId(v.id)}
+                    className={`w-7 h-7 rounded-full cursor-pointer border-0 p-0 transition-shadow ${anillo}`}
+                    style={{
+                      background:
+                        tono === "transparent"
+                          ? "repeating-linear-gradient(45deg,#eef1f4 0 4px,#fff 4px 8px)"
+                          : tono,
+                    }}
+                  />
+                ) : (
+                  <button
+                    key={v.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={activo}
+                    onClick={() => setSelId(v.id)}
+                    className={`h-7 px-2.5 rounded-full cursor-pointer border-0 bg-white text-[12.5px] font-semibold text-ink transition-shadow ${anillo}`}
+                  >
+                    {v.color}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="flex gap-2 mt-2">
-          <AgregarButton id={p.id} name={p.nombre} price={p.precio} image={p.imagen_url} />
+          <AgregarButton id={actual.id} name={actual.nombre} price={actual.precio} image={imagen} />
           <a
-            href={waLink(`Hola DIMEX, me interesa: ${p.nombre}`)}
+            href={waLink(`Hola DIMEX, me interesa: ${actual.nombre}`)}
             target="_blank"
             rel="noopener noreferrer"
             title="Preguntar por WhatsApp"
-            aria-label={`Preguntar por ${p.nombre} por WhatsApp`}
+            aria-label={`Preguntar por ${actual.nombre} por WhatsApp`}
             className="w-11 h-11 border border-[#e3e6ea] rounded-[10px] flex items-center justify-center text-wa transition-colors hover:border-wa"
           >
             <WhatsAppIcon size={19} />

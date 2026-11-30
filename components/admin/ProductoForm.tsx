@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Categoria, Producto } from "@/types/db";
 import type { FormState } from "@/lib/admin";
 import ProductImagesUploader from "@/components/admin/ProductImagesUploader";
+import ColorFields, { type OpcionPrincipal, type MiembroGrupo } from "@/components/admin/ColorFields";
 
 const inputCls =
   "border border-[#e3e6ea] rounded-[10px] px-[15px] py-3 text-[15px] outline-none focus:border-brand bg-white";
@@ -16,11 +17,15 @@ export default function ProductoForm({
   producto,
   action,
   imagenes = [],
+  opcionesColor = [],
+  grupoColor = [],
 }: {
   categorias: Categoria[];
   producto?: Producto;
   action: (prev: FormState, fd: FormData) => Promise<FormState>;
   imagenes?: string[];
+  opcionesColor?: OpcionPrincipal[];
+  grupoColor?: MiembroGrupo[];
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, {});
 
@@ -134,6 +139,16 @@ export default function ProductoForm({
           Visible en la tienda
         </label>
       </div>
+
+      <ColorFields
+        color={producto?.color ?? null}
+        varianteDe={producto?.variante_de ?? null}
+        opciones={opcionesColor}
+        grupo={grupoColor}
+        esPrincipalConColores={
+          !!producto && !producto.variante_de && grupoColor.some((m) => m.id !== producto.id)
+        }
+      />
 
       <div className="flex flex-col gap-2">
         <span className={labelCls}>Fotos del producto</span>

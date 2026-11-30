@@ -4,6 +4,7 @@ import type {
   Configuracion,
   Kit,
   Producto,
+  ProductoTienda,
   Promocion,
 } from "@/types/db";
 
@@ -28,6 +29,64 @@ function normProducto(p: Producto): Producto {
     unidad: null,
   };
 }
+/**
+ * Junta los colores de un mismo producto en una sola tarjeta.
+ * Recibe la lista ya filtrada (categoría, búsqueda…) y, para cada grupo de
+ * colores que aparezca, trae todos sus colores visibles. La tarjeta queda en
+ * el lugar del primer color que apareció en la lista y arranca con ese color.
+ */
+async function agruparColores(
+  supabase: ReturnType<typeof createPublicClient>,
+  productos: Producto[]
+): Promise<ProductoTienda[]> {
+  const raiz = (p: Producto) => p.variante_de ?? p.id;
+  const raices = [...new Set(productos.filter((p) => p.color || p.variante_de).map(raiz))];
+
+  const miembros = new Map<string, Producto[]>();
+  if (raices.length) {
+    const lista = raices.join(",");
+    const { data, error } = await supabase
+      .from("productos")
+      .select("*")
+      .eq("activo", true)
+      .or(`id.in.(${lista}),variante_de.in.(${lista})`);
+    if (error) console.error("agruparColores:", error.message);
+    for (const m of (data ?? []).map((x: Producto) => normProducto(x))) {
+      const r = raiz(m);
+      if (!miembros.has(r)) miembros.set(r, []);
+      miembros.get(r)!.push(m);
+    }
+  }
+
+  const vistos = new Set<string>();
+  const out: ProductoTienda[] = [];
+  for (const p of productos) {
+    const r = raiz(p);
+    if (vistos.has(r)) continue;
+    vistos.add(r);
+    const grupo = miembros.get(r) ?? [p];
+    const principal = grupo.find((m) => m.id === r);
+    // Nombre del grupo: el del principal (sin color); si está oculto, el del color visible.
+    const nombre = principal?.nombre ?? p.nombre;
+    const conColor = grupo
+      .filter((m) => m.color)
+      .sort((a, b) => (a.id === r ? -1 : b.id === r ? 1 : a.color!.localeCompare(b.color!, "es")));
+    out.push({
+      ...p,
+      nombre,
+      variantes: conColor.map((m) => ({
+        id: m.id,
+        color: m.color!,
+        nombre: `${nombre} — ${m.color}`,
+        precio: m.precio,
+        precio_anterior: m.precio_anterior,
+        imagen_url: m.imagen_url,
+      })),
+    });
+  }
+  return out;
+}
+
 function normKit(k: Kit): Kit {
   return { ...k, precio: Number(k.precio) };
 }
@@ -73,7 +132,7 @@ export async function getPromocionActiva(): Promise<Promocion | null> {
 /** Una promoción por su slug, con sus productos activos (para /promocion/[slug]). */
 export async function getPromocionBySlug(
   slug: string
-): Promise<{ promocion: Promocion; productos: Producto[] } | null> {
+): Promise<{ promocion: Promocion; productos: ProductoTienda[] } | null> {
   const supabase = createPublicClient();
   const { data: promo, error } = await supabase
     .from("promociones")
@@ -103,7 +162,7 @@ export async function getPromocionBySlug(
     const p = (f as unknown as { productos: Producto }).productos;
     return normProducto(p);
   });
-  return { promocion: promo as Promocion, productos };
+  return { promocion: promo as Promocion, productos: await agruparColores(supabase, productos) };
 }
 
 /** Slugs de promociones activas (para rutas estáticas y sitemap). */
@@ -161,6 +220,7 @@ export async function getCategoriasConConteo(): Promise<(Categoria & { count: nu
     .select("*, productos(count)")
     .eq("activa", true)
     .eq("productos.activo", true)
+    .is("productos.variante_de", null) // los colores de un producto cuentan como uno
     .order("orden");
   if (error) {
     console.error("getCategoriasConConteo:", error.message);
@@ -192,7 +252,7 @@ export async function getProductos(opts: {
   destacados?: boolean;
   search?: string;
   orden?: OrdenProductos;
-} = {}): Promise<Producto[]> {
+} = {}): Promise<ProductoTienda[]> {
   const supabase = createPublicClient();
   let q = supabase.from("productos").select("*").eq("activo", true);
 
@@ -227,7 +287,10 @@ export async function getProductos(opts: {
     console.error("getProductos:", error.message);
     return [];
   }
-  return (data ?? []).map((p: Producto) => normProducto(p));
+  return agruparColores(
+    supabase,
+    (data ?? []).map((p: Producto) => normProducto(p))
+  );
 }
 
 // ---------------------------------------------------------------------

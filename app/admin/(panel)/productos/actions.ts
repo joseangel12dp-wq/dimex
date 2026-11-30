@@ -28,6 +28,8 @@ function parse(formData: FormData) {
   const codigo = String(formData.get("codigo") ?? "").trim() || null;
   const existencia = Number(String(formData.get("existencia") ?? "0").replace(",", ".") || 0);
   const unidad = String(formData.get("unidad") ?? "").trim() || null;
+  const color = String(formData.get("color") ?? "").trim() || null;
+  const variante_de = String(formData.get("variante_de") ?? "") || null;
   // Lista de fotos en orden (galería). La primera es la portada.
   const imagenes = formData.getAll("imagen_urls").map(String).filter(Boolean);
   const imagen_url = imagenes[0] ?? null; // portada = primera foto
@@ -43,6 +45,8 @@ function parse(formData: FormData) {
     codigo,
     existencia,
     unidad,
+    color,
+    variante_de,
     imagen_url,
     imagenes,
   };
@@ -71,6 +75,41 @@ function validar(d: ReturnType<typeof parse>): string | null {
   return null;
 }
 
+/**
+ * Revisa el grupo de colores antes de guardar. Si el elegido como principal es
+ * a su vez un color de otro, se une al principal de verdad. Devuelve el
+ * `variante_de` final o un mensaje de error.
+ */
+async function resolverGrupoColor(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  id: string | null,
+  d: ReturnType<typeof parse>
+): Promise<{ variante_de: string | null } | { error: string }> {
+  if (!d.variante_de) return { variante_de: null };
+  if (!d.color) return { error: "Escribe el color de este producto para unirlo al grupo." };
+  if (d.variante_de === id) return { error: "Un producto no puede ser color de sí mismo." };
+  if (id) {
+    const { count } = await supabase
+      .from("productos")
+      .select("id", { count: "exact", head: true })
+      .eq("variante_de", id);
+    if (count)
+      return {
+        error:
+          "Este producto ya es el principal de otros colores. Para moverlo, quita primero esos colores del grupo.",
+      };
+  }
+  const { data: destino } = await supabase
+    .from("productos")
+    .select("id, variante_de")
+    .eq("id", d.variante_de)
+    .maybeSingle();
+  if (!destino) return { error: "No se encontró el producto principal elegido." };
+  const raiz = destino.variante_de ?? destino.id;
+  if (raiz === id) return { error: "Un producto no puede ser color de sí mismo." };
+  return { variante_de: raiz };
+}
+
 export async function crearProducto(_prev: FormState, formData: FormData): Promise<FormState> {
   const perfil = await getSessionProfile();
   if (!perfil) return { error: "Tu sesión expiró. Vuelve a entrar." };
@@ -81,6 +120,9 @@ export async function crearProducto(_prev: FormState, formData: FormData): Promi
 
   const { imagenes, ...campos } = d; // `imagenes` no es columna de productos
   const supabase = await createClient();
+  const grupo = await resolverGrupoColor(supabase, null, d);
+  if ("error" in grupo) return { error: grupo.error };
+  campos.variante_de = grupo.variante_de;
   const slug = await slugUnico(supabase, "productos", slugify(d.nombre));
   const { data, error } = await supabase
     .from("productos")
@@ -109,6 +151,9 @@ export async function actualizarProducto(_prev: FormState, formData: FormData): 
 
   const { imagenes, ...campos } = d; // `imagenes` no es columna de productos
   const supabase = await createClient();
+  const grupo = await resolverGrupoColor(supabase, id, d);
+  if ("error" in grupo) return { error: grupo.error };
+  campos.variante_de = grupo.variante_de;
   const slug = await slugUnico(supabase, "productos", slugify(d.nombre), id);
   const { error } = await supabase.from("productos").update({ ...campos, slug }).eq("id", id);
   if (error) return { error: error.message };

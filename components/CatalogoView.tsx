@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Categoria, Producto } from "@/types/db";
+import type { Categoria, ProductoTienda } from "@/types/db";
 import type { OrdenProductos } from "@/lib/queries";
 import { waLink } from "@/lib/whatsapp";
 import ProductCard from "@/components/ProductCard";
@@ -26,7 +26,7 @@ export default function CatalogoView({
   mostrarPrecios = true,
 }: {
   titulo: string;
-  productos: Producto[];
+  productos: ProductoTienda[];
   categorias: (Categoria & { count: number })[];
   totalCount: number;
   categoriaActiva: string | null;
