@@ -141,6 +141,7 @@ export default function ProductoForm({
       </div>
 
       <ColorFields
+        opcion={producto?.opcion ?? null}
         color={producto?.color ?? null}
         varianteDe={producto?.variante_de ?? null}
         opciones={opcionesColor}

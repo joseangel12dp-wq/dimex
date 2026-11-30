@@ -35,7 +35,8 @@ export type Producto = {
   existencia: number;
   unidad: string | null; // PZA, PAQ, METRO…
   variante_de: string | null; // si es otro color de un producto: id del principal
-  color: string | null; // nombre del color ("Azul", "Rosada"…), si el producto tiene colores
+  color: string | null; // texto de la opción: un color ("Azul") o un tamaño ("20 x 30 cm")
+  opcion?: string | null; // tipo de opción del grupo: "Color" (por defecto) o "Tamaño"
   created_at: string;
   updated_at: string;
 };
@@ -51,7 +52,7 @@ export type VarianteColor = {
 };
 
 // Producto tal como lo muestra la tienda: si tiene colores, trae la lista.
-export type ProductoTienda = Producto & { variantes: VarianteColor[] };
+export type ProductoTienda = Producto & { variantes: VarianteColor[]; opcion: string };
 
 // Fotos de un producto (galería con orden; la primera es la portada).
 export type ProductoImagen = {

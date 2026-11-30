@@ -17,12 +17,14 @@ const labelCls = "text-[13px] font-semibold text-[#4a5158]";
  * Envía `color` y `variante_de` con el formulario.
  */
 export default function ColorFields({
+  opcion,
   color,
   varianteDe,
   opciones,
   grupo,
   esPrincipalConColores,
 }: {
+  opcion: string | null;
   color: string | null;
   varianteDe: string | null;
   opciones: OpcionPrincipal[];
@@ -43,21 +45,35 @@ export default function ColorFields({
 
   return (
     <fieldset className="border border-line rounded-xl p-4 flex flex-col gap-4 m-0">
-      <legend className="px-1.5 text-[13px] font-bold text-ink">Colores</legend>
+      <legend className="px-1.5 text-[13px] font-bold text-ink">Colores y tamaños</legend>
       <p className="m-0 text-[13px] text-muted-2">
-        Si este producto viene en varios colores, en la tienda se muestra una sola tarjeta con un
-        botón por color. Cada color sigue teniendo su propio código, existencia y precio.
+        Si este producto viene en varios colores o tamaños, en la tienda se muestra una sola
+        tarjeta para elegir. Cada opción sigue teniendo su propio código, existencia y precio.
       </p>
 
-      <div className="flex flex-col gap-1.5 max-w-[280px]">
-        <label htmlFor="color" className={labelCls}>Color de este producto</label>
-        <input
-          id="color"
-          name="color"
-          placeholder="Ej.: Azul, Rosada, Azul claro"
-          defaultValue={color ?? ""}
-          className={inputCls}
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="opcion" className={labelCls}>Tipo</label>
+          <select
+            id="opcion"
+            name="opcion"
+            defaultValue={opcion === "Tamaño" ? "Tamaño" : "Color"}
+            className={`${inputCls} cursor-pointer`}
+          >
+            <option value="Color">Color</option>
+            <option value="Tamaño">Tamaño</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="color" className={labelCls}>Color o tamaño de este producto</label>
+          <input
+            id="color"
+            name="color"
+            placeholder="Ej.: Azul · 20 x 30 cm · Carta"
+            defaultValue={color ?? ""}
+            className={inputCls}
+          />
+        </div>
       </div>
 
       <input type="hidden" name="variante_de" value={principal} />
@@ -68,7 +84,7 @@ export default function ColorFields({
         </p>
       ) : (
         <div className="flex flex-col gap-1.5">
-          <span className={labelCls}>¿Es otro color de un producto que ya existe?</span>
+          <span className={labelCls}>¿Es otro color o tamaño de un producto que ya existe?</span>
           {elegido ? (
             <div className="flex items-center gap-3 flex-wrap">
               <span className="text-[14.5px]">
@@ -116,7 +132,7 @@ export default function ColorFields({
 
       {grupo.length > 1 && (
         <div className="flex flex-col gap-1">
-          <span className={labelCls}>Colores de este grupo</span>
+          <span className={labelCls}>Opciones de este grupo</span>
           <ul className="m-0 pl-4 text-[14px] flex flex-col gap-0.5">
             {grupo.map((m) => (
               <li key={m.id}>

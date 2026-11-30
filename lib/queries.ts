@@ -70,10 +70,11 @@ async function agruparColores(
     const nombre = principal?.nombre ?? p.nombre;
     const conColor = grupo
       .filter((m) => m.color)
-      .sort((a, b) => (a.id === r ? -1 : b.id === r ? 1 : a.color!.localeCompare(b.color!, "es")));
+      .sort((a, b) => a.color!.localeCompare(b.color!, "es", { numeric: true }));
     out.push({
       ...p,
       nombre,
+      opcion: principal?.opcion ?? p.opcion ?? "Color",
       variantes: conColor.map((m) => ({
         id: m.id,
         color: m.color!,

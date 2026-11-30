@@ -21,16 +21,18 @@ export default function ProductCard({
   p,
   mostrarPrecios = true,
 }: {
-  p: Producto & { variantes?: VarianteColor[] };
+  p: Producto & { variantes?: VarianteColor[]; opcion?: string };
   mostrarPrecios?: boolean;
 }) {
   const variantes = p.variantes ?? [];
+  // Tamaños: arranca en el más pequeño. Colores: en el que coincidió con la lista/búsqueda.
   const [selId, setSelId] = useState(
-    variantes.some((v) => v.id === p.id) ? p.id : variantes[0]?.id
+    p.opcion !== "Tamaño" && variantes.some((v) => v.id === p.id) ? p.id : variantes[0]?.id
   );
   const sel = variantes.find((v) => v.id === selId);
   // Bolitas de color solo si todos los colores se pueden pintar; si no, botones con texto.
-  const todosConTono = variantes.every((v) => tonoColor(v.color));
+  const opcion = p.opcion ?? "Color"; // "Color" o "Tamaño"
+  const todosConTono = opcion === "Color" && variantes.every((v) => tonoColor(v.color));
 
   // Lo que se muestra: el color elegido o, si no hay colores, el producto.
   const actual = sel ?? {
@@ -101,7 +103,7 @@ export default function ProductCard({
             // Muchos colores (p. ej. pinturas): lista desplegable.
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`color-${p.id}`} className="text-[13px] text-muted">
-                Color ({variantes.length} disponibles)
+                {opcion} ({variantes.length} disponibles)
               </label>
               <select
                 id={`color-${p.id}`}
@@ -119,9 +121,9 @@ export default function ProductCard({
           ) : (
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] text-muted">
-                Color: <strong className="font-semibold text-ink">{sel?.color}</strong>
+                {opcion}: <strong className="font-semibold text-ink">{sel?.color}</strong>
               </span>
-              <div role="radiogroup" aria-label="Color" className="flex flex-wrap gap-1.5">
+              <div role="radiogroup" aria-label={opcion} className="flex flex-wrap gap-1.5">
                 {variantes.map((v) => {
                   const tono = todosConTono ? tonoColor(v.color) : null;
                   const activo = v.id === selId;

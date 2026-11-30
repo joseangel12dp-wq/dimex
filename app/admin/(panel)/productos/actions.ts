@@ -30,6 +30,7 @@ function parse(formData: FormData) {
   const unidad = String(formData.get("unidad") ?? "").trim() || null;
   const color = String(formData.get("color") ?? "").trim() || null;
   const variante_de = String(formData.get("variante_de") ?? "") || null;
+  const opcion = String(formData.get("opcion") ?? "") === "Tamaño" ? "Tamaño" : null;
   // Lista de fotos en orden (galería). La primera es la portada.
   const imagenes = formData.getAll("imagen_urls").map(String).filter(Boolean);
   const imagen_url = imagenes[0] ?? null; // portada = primera foto
@@ -47,6 +48,7 @@ function parse(formData: FormData) {
     unidad,
     color,
     variante_de,
+    opcion,
     imagen_url,
     imagenes,
   };
@@ -86,7 +88,8 @@ async function resolverGrupoColor(
   d: ReturnType<typeof parse>
 ): Promise<{ variante_de: string | null } | { error: string }> {
   if (!d.variante_de) return { variante_de: null };
-  if (!d.color) return { error: "Escribe el color de este producto para unirlo al grupo." };
+  if (!d.color)
+    return { error: "Escribe el color o tamaño de este producto para unirlo al grupo." };
   if (d.variante_de === id) return { error: "Un producto no puede ser color de sí mismo." };
   if (id) {
     const { count } = await supabase
