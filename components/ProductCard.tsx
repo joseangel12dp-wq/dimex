@@ -9,6 +9,9 @@ import MediaImagen from "@/components/MediaImagen";
 import AgregarButton from "@/components/AgregarButton";
 import { WhatsAppIcon } from "@/components/icons";
 
+// Con más colores que esto, la tarjeta usa una lista desplegable en vez de botones.
+const MAX_BOTONES = 8;
+
 /**
  * Tarjeta de producto (usada en inicio, catálogo, categoría y promociones).
  * Si el producto viene en varios colores, muestra un botón por color: al
@@ -26,6 +29,8 @@ export default function ProductCard({
     variantes.some((v) => v.id === p.id) ? p.id : variantes[0]?.id
   );
   const sel = variantes.find((v) => v.id === selId);
+  // Bolitas de color solo si todos los colores se pueden pintar; si no, botones con texto.
+  const todosConTono = variantes.every((v) => tonoColor(v.color));
 
   // Lo que se muestra: el color elegido o, si no hay colores, el producto.
   const actual = sel ?? {
@@ -91,51 +96,71 @@ export default function ProductCard({
           <p className="m-0 text-[15px] text-muted leading-[1.45] flex-1">{p.descripcion}</p>
         )}
 
-        {variantes.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] text-muted">
-              Color: <strong className="font-semibold text-ink">{sel?.color}</strong>
-            </span>
-            <div role="radiogroup" aria-label="Color" className="flex flex-wrap gap-1.5">
-              {variantes.map((v) => {
-                const tono = tonoColor(v.color);
-                const activo = v.id === selId;
-                const anillo = activo
-                  ? "ring-2 ring-brand ring-offset-2"
-                  : "ring-1 ring-[#d5dae0] hover:ring-[#9aa3ad]";
-                return tono ? (
-                  <button
-                    key={v.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={activo}
-                    aria-label={v.color}
-                    title={v.color}
-                    onClick={() => setSelId(v.id)}
-                    className={`w-7 h-7 rounded-full cursor-pointer border-0 p-0 transition-shadow ${anillo}`}
-                    style={{
-                      background:
-                        tono === "transparent"
-                          ? "repeating-linear-gradient(45deg,#eef1f4 0 4px,#fff 4px 8px)"
-                          : tono,
-                    }}
-                  />
-                ) : (
-                  <button
-                    key={v.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={activo}
-                    onClick={() => setSelId(v.id)}
-                    className={`h-7 px-2.5 rounded-full cursor-pointer border-0 bg-white text-[12.5px] font-semibold text-ink transition-shadow ${anillo}`}
-                  >
+        {variantes.length > 0 &&
+          (variantes.length > MAX_BOTONES ? (
+            // Muchos colores (p. ej. pinturas): lista desplegable.
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`color-${p.id}`} className="text-[13px] text-muted">
+                Color ({variantes.length} disponibles)
+              </label>
+              <select
+                id={`color-${p.id}`}
+                value={selId}
+                onChange={(e) => setSelId(e.target.value)}
+                className="h-10 border border-[#d5dae0] rounded-[10px] px-2.5 text-[14px] font-semibold text-ink bg-white cursor-pointer outline-none focus:border-brand"
+              >
+                {variantes.map((v) => (
+                  <option key={v.id} value={v.id}>
                     {v.color}
-                  </button>
-                );
-              })}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] text-muted">
+                Color: <strong className="font-semibold text-ink">{sel?.color}</strong>
+              </span>
+              <div role="radiogroup" aria-label="Color" className="flex flex-wrap gap-1.5">
+                {variantes.map((v) => {
+                  const tono = todosConTono ? tonoColor(v.color) : null;
+                  const activo = v.id === selId;
+                  const anillo = activo
+                    ? "ring-2 ring-brand ring-offset-2"
+                    : "ring-1 ring-[#d5dae0] hover:ring-[#9aa3ad]";
+                  return tono ? (
+                    <button
+                      key={v.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={activo}
+                      aria-label={v.color}
+                      title={v.color}
+                      onClick={() => setSelId(v.id)}
+                      className={`w-7 h-7 rounded-full cursor-pointer border-0 p-0 transition-shadow ${anillo}`}
+                      style={{
+                        background:
+                          tono === "transparent"
+                            ? "repeating-linear-gradient(45deg,#eef1f4 0 4px,#fff 4px 8px)"
+                            : tono,
+                      }}
+                    />
+                  ) : (
+                    <button
+                      key={v.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={activo}
+                      onClick={() => setSelId(v.id)}
+                      className={`h-7 px-2.5 rounded-full cursor-pointer border-0 bg-white text-[12.5px] font-semibold text-ink transition-shadow ${anillo}`}
+                    >
+                      {v.color}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
         <div className="flex gap-2 mt-2">
           <AgregarButton id={actual.id} name={actual.nombre} price={actual.precio} image={imagen} />
