@@ -7,6 +7,10 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const nextConfig: NextConfig = {
   images: {
+    // Las fotos se sirven tal cual desde Supabase: ya se suben comprimidas en WebP
+    // desde el panel, y la optimización de Vercel tiene un límite mensual en el
+    // plan gratis (al agotarse responde 402 y las fotos no cargan).
+    unoptimized: true,
     remotePatterns: supabaseHost
       ? [
           {
